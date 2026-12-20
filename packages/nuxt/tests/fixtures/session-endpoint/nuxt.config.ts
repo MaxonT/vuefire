@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url'
 
 export default defineNuxtConfig({
-  modules: [fileURLToPath(new URL('../../../dist/module.mjs', import.meta.url))],
+  modules: [
+    fileURLToPath(new URL('../../../dist/module.mjs', import.meta.url)),
+  ],
   devtools: { enabled: false },
   compatibilityDate: '2025-01-01',
   vuefire: {
