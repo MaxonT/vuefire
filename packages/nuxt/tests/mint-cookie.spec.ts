@@ -32,12 +32,32 @@ beforeEach(async () => {
   const { default: plugin } = await import(
     '../src/runtime/auth/plugin-mint-cookie.client'
   )
-  ;(plugin as unknown as (app: unknown) => void)({ $firebaseAuth: auth })
+  ;(plugin('/api/__session') as unknown as (app: unknown) => void)({
+    $firebaseAuth: auth,
+  })
   mintCookie = vi.mocked(beforeAuthStateChanged).mock
     .lastCall![1] as typeof mintCookie
   refresh = vi.mocked(onIdTokenChanged).mock.lastCall![1] as typeof refresh
 })
 afterEach(() => vi.unstubAllGlobals())
+
+it('posts the session token to the configured endpoint', async () => {
+  const { default: plugin } = await import(
+    '../src/runtime/auth/plugin-mint-cookie.client'
+  )
+  ;(plugin('/mint') as unknown as (app: unknown) => void)({
+    $firebaseAuth: auth,
+  })
+  mintCookie = vi.mocked(beforeAuthStateChanged).mock
+    .lastCall![1] as typeof mintCookie
+  await mintCookie(user('a'))
+  expect(post).toHaveBeenCalledWith(
+    '/mint',
+    expect.objectContaining({
+      body: { token: 'a-token' },
+    })
+  )
+})
 
 it('clears the cookie only after a mint in flight has finished', async () => {
   let finishMint!: () => void
