@@ -1,6 +1,8 @@
 <script setup>
 import { signInAnonymously, signOut } from 'firebase/auth'
 
+defineOptions({ name: 'SessionLogin' })
+
 const auth = useFirebaseAuth()
 const user = useCurrentUser()
 const ready = ref(false)
