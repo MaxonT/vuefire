@@ -12,7 +12,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div data-uid>{{ user?.uid ?? 'anon' }}</div>
+  <div data-uid>{{ user?.uid ?? (import.meta.server ? 'broken' : 'anon') }}</div>
   <button v-if="ready" @click="signInAnonymously(auth)">Sign in</button>
   <button v-if="ready" @click="signOut(auth)">Sign out</button>
 </template>
