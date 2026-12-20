@@ -189,6 +189,17 @@ export default defineNuxtModule<VueFireNuxtModuleOptions>({
         options.auth.sessionCookie
       ) {
         logger.debug('Enabling session cookie verification endpoint')
+        const endpoint =
+          typeof options.auth.sessionCookie === 'object'
+            ? (options.auth.sessionCookie.endpoint ?? '/api/__session')
+            : '/api/__session'
+        if (!/^\/(?!\/)[^\\?#\s]*$/.test(endpoint)) {
+          throw new Error(
+            '[nuxt-vuefire]: session cookie endpoint must be a same-origin path'
+          )
+        }
+        nuxt.options.runtimeConfig.public.vuefire.sessionCookieEndpoint =
+          endpoint
         // Nitro may bundle the Admin SDK's CommonJS require('jsonwebtoken').
         // Node's namespace wrapper does not expose verify as a named export.
         const nitro = (nuxt.options.nitro ??= {}) as NitroConfig
@@ -202,7 +213,7 @@ export default defineNuxtModule<VueFireNuxtModuleOptions>({
               : (original ?? 'auto')
         // Add the session handler than mints a cookie for the user
         addServerHandler({
-          route: '/api/__session',
+          route: endpoint,
           handler: resolve(runtimeDir, './auth/api.session-verification'),
         })
 
@@ -566,6 +577,8 @@ interface VueFirePublicRuntimeConfig {
    * Public Runtime config for the VueFire module.
    */
   vuefire?: {
+    /** @internal */
+    sessionCookieEndpoint?: string
     /**
      * Emulators to enable.
      *

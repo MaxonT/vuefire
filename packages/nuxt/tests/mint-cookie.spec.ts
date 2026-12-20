@@ -6,7 +6,13 @@ import {
 } from 'firebase/auth'
 import { logger } from '../src/runtime/logging'
 
-vi.mock('#imports', () => ({ defineNuxtPlugin: (plugin: unknown) => plugin }))
+const endpoint = vi.hoisted(() => ({ value: '/api/__session' }))
+vi.mock('#imports', () => ({
+  defineNuxtPlugin: (plugin: unknown) => plugin,
+  useRuntimeConfig: () => ({
+    public: { vuefire: { sessionCookieEndpoint: endpoint.value } },
+  }),
+}))
 vi.mock('../src/runtime/logging', () => ({ logger: { warn: vi.fn() } }))
 vi.mock('firebase/auth', () => ({
   onIdTokenChanged: vi.fn(),
@@ -24,6 +30,7 @@ let refresh: (user: User | null) => void | Promise<void>
 const auth = { currentUser: null as User | null }
 
 beforeEach(async () => {
+  endpoint.value = '/api/__session'
   vi.resetModules()
   auth.currentUser = null
   vi.mocked(logger.warn).mockClear()
@@ -38,6 +45,23 @@ beforeEach(async () => {
   refresh = vi.mocked(onIdTokenChanged).mock.lastCall![1] as typeof refresh
 })
 afterEach(() => vi.unstubAllGlobals())
+
+it('posts the session token to the configured endpoint', async () => {
+  endpoint.value = '/mint'
+  const { default: plugin } = await import(
+    '../src/runtime/auth/plugin-mint-cookie.client'
+  )
+  ;(plugin as unknown as (app: unknown) => void)({ $firebaseAuth: auth })
+  mintCookie = vi.mocked(beforeAuthStateChanged).mock
+    .lastCall![1] as typeof mintCookie
+  await mintCookie(user('a'))
+  expect(post).toHaveBeenCalledWith(
+    '/mint',
+    expect.objectContaining({
+      body: { token: 'a-token' },
+    })
+  )
+})
 
 it('clears the cookie only after a mint in flight has finished', async () => {
   let finishMint!: () => void

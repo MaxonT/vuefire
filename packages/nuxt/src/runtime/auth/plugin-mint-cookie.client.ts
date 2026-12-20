@@ -4,7 +4,7 @@ import {
   type User,
   type Auth,
 } from 'firebase/auth'
-import { defineNuxtPlugin } from '#imports'
+import { defineNuxtPlugin, useRuntimeConfig } from '#imports'
 import { logger } from '../logging'
 
 // Leave room for a cold start, but don't block the next request indefinitely.
@@ -12,6 +12,8 @@ const REQUEST_TIMEOUT = 30_000
 
 export default defineNuxtPlugin((nuxtApp) => {
   const auth = nuxtApp.$firebaseAuth as Auth
+  const endpoint =
+    useRuntimeConfig().public.vuefire?.sessionCookieEndpoint ?? '/api/__session'
   let change = 0
   let previousUser: User | null | undefined
   let externalChange = 0
@@ -126,7 +128,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (blocking && id !== change)
         throw new Error('Superseded by a newer auth change')
       if (!blocking && user !== auth.currentUser) return
-      await $fetch('/api/__session', {
+      await $fetch(endpoint, {
         method: 'POST',
         timeout: REQUEST_TIMEOUT,
         headers: { 'x-requested-with': 'XMLHttpRequest' },
